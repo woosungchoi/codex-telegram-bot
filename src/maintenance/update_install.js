@@ -1,10 +1,11 @@
 import { verifyUpdateApproval } from "./update_approval.js";
-import { extractApprovedBinary } from "./update_artifact.js";
+import { extractApprovedPackage } from "./update_artifact.js";
 import { buildCodexChildEnv } from "../codex/child_env.js";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
 
 export const runUpdateProcess = promisify(execFile);
@@ -68,18 +69,18 @@ export async function stageCodexRelease(config, state, run = runUpdateProcess) {
   const runDir = await fs.mkdtemp(path.join(await fs.mkdir(config.codexUpdateDir, { recursive: true }).then(() => config.codexUpdateDir), "verified-"));
   const archive = path.join(runDir, "artifact.tar.gz");
   const release = path.join(runDir, "release");
-  const bin = path.join(release, "bin", "codex");
   try {
     await run("curl", ["--proto", "=https", "--proto-redir", "=https", "-fsSL", "--connect-timeout", "10", "--max-time", "180", "--max-filesize", "268435456", entry.url, "-o", archive], { timeout: 185_000, env: buildCodexChildEnv({}, { managed: true }) });
-    const executable = extractApprovedBinary(await fs.readFile(archive), entry);
-    await fs.mkdir(path.dirname(bin), { recursive: true, mode: 0o700 });
-    await fs.writeFile(bin, executable, { flag: "wx", mode: 0o700 });
+    const files = extractApprovedPackage(await fs.readFile(archive), entry);
+    for (const [name, file] of files) {
+      const target = path.join(release, name);
+      await fs.mkdir(path.dirname(target), { recursive: true, mode: 0o700 });
+      await fs.writeFile(target, file.data, { flag: "wx", mode: file.executable ? 0o700 : 0o600 });
+    }
     // Existing standalone services may execute current/codex directly.
     // Keep both entry points bound to the same verified executable after rename.
     await fs.symlink("bin/codex", path.join(release, "codex"));
-    const env = buildCodexChildEnv({}, { managed: true, home: runDir });
-    env.HOME = runDir;
-    if (versionFromOutput((await run(bin, ["--version"], { timeout: 10_000, env })).stdout) !== state.target) throw new Error("Verified artifact version mismatch.");
+    await verifyCodexRuntime(release, state.target, run);
     const destination = path.join(state.installation.root, "releases", `${state.target}-${process.platform}-${process.arch}-${entry.sha256.slice(0, 16)}-${state.id}`);
     await fs.mkdir(path.dirname(destination), { recursive: true, mode: 0o700 });
     // Never execute an existing unverified destination as a shortcut.
@@ -95,4 +96,24 @@ export async function atomicSymlink(file, target) {
   await fs.symlink(target, temp);
   try { await fs.rename(temp, file); }
   finally { await fs.rm(temp, { force: true }); }
+}
+
+export async function verifyCodexRuntime(release, version, run = runUpdateProcess) {
+  const home = await fs.mkdtemp(path.join(path.dirname(release), ".probe-"));
+  try {
+    const env = buildCodexChildEnv({}, { managed: true, home });
+    env.HOME = home;
+    const options = { env, cwd: home, timeout: 10000, maxBuffer: 65536, killSignal: "SIGKILL" };
+    const cli = path.join(release, "bin", "codex");
+    const execServer = path.join(release, "bin", "codex-exec-server");
+    const host = path.join(release, "bin", "codex-code-mode-host");
+    const probe = fileURLToPath(new URL("../../scripts/probe-code-mode.mjs", import.meta.url));
+    if (versionFromOutput((await run(cli, ["--version"], options)).stdout) !== version) throw new Error("Verified artifact version mismatch.");
+    if ((await run(execServer, ["--version"], options)).stdout.trim() !== `codex-exec-server ${version}`) throw new Error("Exec server version mismatch.");
+    if ((await run(process.execPath, [probe, host], options)).stdout.trim() !== "codex-probe-42") throw new Error("Code mode probe failed.");
+    const rg = path.join(release, "codex-path", "rg");
+    if ((await run(rg, ["-o", "--fixed-strings", version, path.join(release, "codex-package.json")], options)).stdout.trim() !== version) {
+      throw new Error("Bundled search tool failed.");
+    }
+  } finally { await fs.rm(home, { recursive: true, force: true }); }
 }

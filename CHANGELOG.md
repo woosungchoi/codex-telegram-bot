@@ -2,6 +2,14 @@
 
 Released versions are listed below, newest first.
 
+## 1.4.10 - 2026-12-17
+
+### Standalone Codex updates
+
+- Install the complete Linux package so code mode, the exec server, search tools and bundled resources remain available after an update.
+- Run a local calculation and a search before and after switching releases. Check package integrity, matching CLI and SDK versions and the running App Server executable. A failed check after switching triggers rollback.
+- **Operator action for paired updates** — [migrate the trust file](docs/codex-update.md#migrating-existing-approvals) to the reviewed full package and matching SDK. Older single-executable approvals no longer enable updates. Existing installations keep running.
+
 ## 1.4.9 - 2026-12-17
 
 ### GPT-6.3 Astra and Telegram replies

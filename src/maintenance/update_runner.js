@@ -1,3 +1,4 @@
+import { dependencyTreeDigest } from "./tree_integrity.js";
 import { verifyUpdateApproval } from "./update_approval.js";
 import { stageCodexDependencies, verifyDependencySource, activateCodexDependencies, restoreCodexDependencies, finishCodexDependencies, installedSdkVersion } from "./update_dependencies.js";
 import fs from "node:fs/promises";
@@ -5,7 +6,7 @@ import path from "node:path";
 import { writePrivateFileAtomic } from "../fs/private.js";
 import { createWorkerClient } from "../worker/client.js";
 import { waitForWorkerReady } from "../worker/readiness.js";
-import { atomicSymlink, codexInstallation, runUpdateProcess, stageCodexRelease, versionFromOutput } from "./update_install.js";
+import { atomicSymlink, codexInstallation, runUpdateProcess, stageCodexRelease, verifyCodexRuntime, versionFromOutput } from "./update_install.js";
 import { readUpdateState, releaseUpdate, updateLockPath, UPDATE_TERMINAL_PHASES, writeUpdateState } from "./update_state.js";
 
 export function validateServiceName(name) {
@@ -13,9 +14,14 @@ export function validateServiceName(name) {
   return name;
 }
 
+export async function verifyRelease(release, expectedDigest) {
+  if (await dependencyTreeDigest(release) !== expectedDigest) throw new Error("Codex package changed after staging.");
+}
+
 export async function runCodexUpdate(config, id, {
   run = runUpdateProcess,
   stage = stageCodexRelease,
+  probe = verifyCodexRuntime,
   installation = codexInstallation,
   dependencies = { stage: stageCodexDependencies, verify: verifyDependencySource, activate: activateCodexDependencies, restore: restoreCodexDependencies, finish: finishCodexDependencies, version: installedSdkVersion },
   workerStatus = () => createWorkerClient(config).status(),
@@ -110,8 +116,10 @@ export async function runCodexUpdate(config, id, {
     if (await isActive(config.codexUpdateAppServerService)) services.push(config.codexUpdateAppServerService);
     await setPhase("downloading", { services });
     if (!state.sdk) throw new Error("This update predates paired SDK approval; create a new update preview.");
+    if (state.sdk.version !== state.target) throw new Error("CLI and SDK targets must match.");
     const release = await stage(config, state, run);
     preparedRelease = release;
+    const releaseHash = await dependencyTreeDigest(release);
     const prepared = await dependencies.stage(config, state, run);
     await setPhase("waiting_idle", { release, dependencies: prepared });
     const started = now();
@@ -133,6 +141,7 @@ export async function runCodexUpdate(config, id, {
     await dependencies.verify(config.codexUpdateAppRoot, state.dependencies, run);
     // Persist both selections before activation; recovery restores the CLI and
     // dependency tree together. User settings, accounts and databases stay intact.
+    await verifyRelease(release, releaseHash);
     const previousLinks = {
       bin: await fs.readlink(state.installation.bin),
       current: await fs.readlink(path.join(state.installation.root, "current")),
@@ -149,19 +158,24 @@ export async function runCodexUpdate(config, id, {
     selectionStarted = true;
     if (config.codexWorkerMode === "sidecar") await service("stop", config.codexUpdateWorkerService);
     await dependencies.activate(config.codexUpdateAppRoot, state.dependencies);
+    await verifyRelease(release, releaseHash);
     await atomicSymlink(path.join(state.installation.root, "current"), release);
-    await atomicSymlink(state.installation.bin, path.join(release, "bin", "codex"));
+    await atomicSymlink(state.installation.bin, path.join(state.installation.root, "current", "bin", "codex"));
     if (previousLinks.autoUpdateVersion !== null) {
       await writePrivateFileAtomic(path.join(state.installation.root, "auto-update-version"), path.basename(release));
     }
     await setPhase("verifying");
+    await probe(release, state.target, run);
     await restartServices();
-    if (versionFromOutput((await run(state.installation.bin, ["--version"], { timeout: 10_000 })).stdout) !== state.target) {
+    await verifyRelease(release, releaseHash);
+    const active = await installation(config, run);
+    if (!active.supported || active.current !== state.target || active.real !== await fs.realpath(path.join(release, "bin/codex"))) {
       throw new Error("Activated Codex version mismatch.");
     }
     if (services.includes(config.codexUpdateAppServerService)) {
       const pid = (await run("systemctl", ["--user", "show", config.codexUpdateAppServerService, "--property=MainPID", "--value"], { timeout: 10_000 })).stdout.trim();
-      if (!/^[1-9]\d*$/.test(pid) || versionFromOutput((await run(`/proc/${pid}/exe`, ["--version"], { timeout: 10_000 })).stdout) !== state.target) {
+      if (!/^[1-9]\d*$/.test(pid) || await fs.realpath(`/proc/${pid}/exe`) !== await fs.realpath(path.join(release, "bin/codex"))
+        || versionFromOutput((await run(`/proc/${pid}/exe`, ["--version"], { timeout: 10_000 })).stdout) !== state.target) {
         throw new Error("App-server did not load the updated executable.");
       }
     }
