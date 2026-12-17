@@ -204,3 +204,13 @@ test("post-verification module mutation blocks activation before moving the live
   assert.equal(await installedSdkVersion(f.root), "0.151.0");
   await assert.rejects(fs.access(path.join(tx.directory, "backup/node_modules")));
 });
+
+test("preview rejects legacy single executables and mismatched SDK versions", async (t) => {
+  const f = await fixture(t);
+  const entry = { ...tarFixture().entry, version: sdk.version, sdk };
+  const write = (artifact) => fs.writeFile(f.config.codexUpdateTrustFile, JSON.stringify({ artifacts: [artifact] }));
+  await write({ ...entry, layout: undefined });
+  await assert.rejects(approvedSdk(f.config, sdk.version), /Full Codex package/);
+  await write({ ...entry, sdk: { ...sdk, version: "0.162.0" } });
+  await assert.rejects(approvedSdk(f.config, sdk.version), /targets must match/);
+});

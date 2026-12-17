@@ -64,15 +64,16 @@ Example schema (replace placeholders after independent verification):
 ```json
 {
   "artifacts": [{
-    "version": "0.160.0",
+    "version": "0.178.0",
     "platform": "linux",
     "arch": "arm64",
-    "url": "https://YOUR-VERIFIED-RELEASE-HOST/codex.tar.gz",
+    "url": "https://YOUR-VERIFIED-RELEASE-HOST/codex-package-aarch64-unknown-linux-musl.tar.gz",
     "format": "tar.gz",
-    "binary": "codex-aarch64-unknown-linux-musl",
+    "layout": "codex-package-v1",
+    "binary": "codex",
     "sha256": "REPLACE_WITH_64_LOWERCASE_HEX_DIGEST",
     "sdk": {
-      "version": "0.160.0",
+      "version": "0.178.0",
       "integrity": "REPLACE_WITH_INDEPENDENTLY_REVIEWED_NPM_SHA512_SRI",
       "lockSha256": "REPLACE_WITH_APPROVED_CANONICAL_COMPLETE_LOCK_SHA256"
     }
@@ -83,10 +84,12 @@ Example schema (replace placeholders after independent verification):
 Keep the file outside workspaces, mode 0600, in an administrator-controlled
 private directory. Group/world-writable files and symbolic manifest files are
 rejected. The archive's digest is checked before parsing or execution. Extraction
-accepts only a single approved regular executable plus optional directories;
-absolute/traversal paths, links, metadata extensions and extra executables are
-rejected. Download and decompression are bounded. Only then is `--version` run in
-a fresh staging home with filtered environment. Service-idle gating and rollback
+requires a full standalone package with matching manifest, platform and version.
+Only regular files and directories under the package layout are accepted.
+Timestamp-only PAX records are ignored. Links, path overrides, duplicate entries
+and missing required executables fail verification. Downloads and decompression
+are bounded. Checks run in a temporary home with a filtered environment.
+The SDK must match the CLI version. Service-idle gating and rollback
 remain in force. Existing installed Codex continues to run without a manifest.
 
 ## GitHub Actions

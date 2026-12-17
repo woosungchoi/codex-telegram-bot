@@ -58,7 +58,7 @@ async function fixture(t) {
   };
   let time = 1000;
   const deps = {
-    run, stage: async () => release,
+    run, stage: async () => release, probe: async () => {},
     dependencies: { stage: async () => ({ version: "0.159.0", previousVersion: "0.158.0" }), verify: async () => {}, activate: async () => {}, restore: async () => {}, finish: async () => {}, version: async () => "0.159.0" },
     workerStatus: async () => ({ status: "ok", activeJobs: workerBusy ? [{}] : [], runningJobIds: workerBusy ? ["job"] : [] }),
     now: () => time, stableIdleMs: 1000, idleTimeoutMs: 4000,
@@ -120,11 +120,14 @@ test("staging verifies the approved artifact before execution without changing t
   const release = await stageCodexRelease(f.config, { ...f.state, target: entry.version }, async (command, args, options) => {
     calls.push({ command, args, options });
     if (command === "curl") await fs.writeFile(args.at(-1), archive);
+    else if (command === process.execPath) return { stdout: "codex-probe-42" };
+    else if (command.endsWith("/rg")) return { stdout: entry.version };
+    else if (command.endsWith("/codex-exec-server")) return { stdout: `codex-exec-server ${entry.version}` };
     else assert.equal(await fs.readFile(command, "utf8"), "verified executable");
     return { stdout: `codex-cli ${entry.version}` };
   });
   const execute = calls.find((c) => c.command !== "curl");
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 5);
   assert.notEqual(execute.options.env.CODEX_HOME, f.config.codexUpdateHome);
   assert.equal(execute.options.env.CODEX_HOME, execute.options.env.HOME);
   assert.equal(execute.options.env.CODEX_API_KEY, undefined);
@@ -400,6 +403,9 @@ test("a second SDK-only run stages the same verified CLI without colliding with 
   await fs.writeFile(f.config.codexUpdateTrustFile, JSON.stringify({ artifacts: [entry] }), { mode: 0o600 });
   const run = async (cmd, args) => {
     if (cmd === "curl") await fs.writeFile(args.at(-1), archive);
+    if (cmd === process.execPath) return { stdout: "codex-probe-42" };
+    if (cmd.endsWith("/rg")) return { stdout: entry.version };
+    if (cmd.endsWith("/codex-exec-server")) return { stdout: `codex-exec-server ${entry.version}` };
     return { stdout: `codex-cli ${entry.version}` };
   };
   const first = await stageCodexRelease(f.config, { ...f.state, target: entry.version }, run);
@@ -414,6 +420,7 @@ test("staged standalone release preserves the current/codex service entry point"
   await fs.writeFile(f.config.codexUpdateTrustFile, JSON.stringify({ artifacts: [entry] }), { mode: 0o600 });
   const release = await stageCodexRelease(f.config, { ...f.state, target: entry.version }, async (cmd, args, options) => {
     if (cmd === "curl") { await fs.writeFile(args.at(-1), archive); return { stdout: "" }; }
+    if (cmd === process.execPath) return { stdout: "codex-probe-42" };
     return runUpdateProcess(cmd, args, options);
   });
   assert.equal(await fs.readlink(path.join(release, "codex")), "bin/codex");
@@ -458,4 +465,41 @@ test("same version with different approved artifact bytes cannot replace a confi
   await fs.writeFile(f.config.codexUpdateTrustFile, JSON.stringify(trust));
   await assert.rejects(runCodexUpdate(f.config, f.state.id, f.deps), /differs from the operator approval/);
   assert.deepEqual(f.calls, []);
+});
+
+test("an execution probe failure after selection restores the CLI, SDK and services", async (t) => {
+  const f = await fixture(t);
+  await approveUpdate(f.config, f.state);
+  await claimUpdate(f.config, f.state);
+  let restored = false;
+  const result = await runCodexUpdate(f.config, f.state.id, {
+    ...f.deps,
+    dependencies: { ...f.deps.dependencies, restore: async () => { restored = true; } },
+    probe: async () => {
+      assert.equal(await fs.realpath(f.config.codexPath), path.join(f.release, "bin/codex"));
+      throw new Error("Code mode probe failed");
+    }
+  });
+  assert.equal(result.phase, "rolled_back");
+  assert.match(result.error, /Code mode probe failed/);
+  assert.equal(restored, true);
+  assert.equal(await fs.realpath(f.config.codexPath), f.state.installation.real);
+  assert.equal(await fs.readlink(path.join(f.state.installation.root, "current")), f.old);
+  assert.ok(f.calls.some(([, , action, unit]) => action === "restart" && unit === "worker.service"));
+  assert.equal(updateAdmissionPaused(f.config), false);
+});
+
+test("package mutation during idle wait fails before stopping any service", async (t) => {
+  const f = await fixture(t);
+  await approveUpdate(f.config, f.state);
+  await claimUpdate(f.config, f.state);
+  const result = await runCodexUpdate(f.config, f.state.id, {
+    ...f.deps, sleep: async () => {
+      await f.deps.sleep();
+      await fs.writeFile(path.join(f.release, "bin/codex-code-mode-host"), "tampered");
+    }
+  });
+  assert.equal(result.phase, "failed");
+  assert.match(result.error, /changed after staging/);
+  assert.equal(f.calls.some(([, , action]) => ["stop", "restart"].includes(action)), false);
 });

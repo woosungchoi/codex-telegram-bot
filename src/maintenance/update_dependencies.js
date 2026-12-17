@@ -27,6 +27,7 @@ export async function approvedSdk(config, target) {
   if (!sdk || !STABLE_VERSION.test(sdk.version) || !/^sha512-[A-Za-z0-9+/]{86}==$/.test(sdk.integrity || "")) {
     throw new Error("Paired update requires an independently reviewed SDK version and sha512 integrity in the trust manifest.");
   }
+  if (sdk.version !== target) throw new Error("CLI and SDK targets must match.");
   if (!/^[a-f0-9]{64}$/.test(sdk.lockSha256 || "")) throw new Error("Paired update requires independently approved complete lockSha256 (v2); legacy SDK-only approval is insufficient.");
   return { version: sdk.version, integrity: sdk.integrity, lockSha256: sdk.lockSha256 };
 }

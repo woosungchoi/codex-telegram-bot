@@ -3,7 +3,7 @@
 Open **Tools → Codex Maintenance → Codex update**. The button is below report
 and backup. Opening it checks the installed CLI, installed SDK and latest stable CLI release without
 installing anything. An authorized administrator sees **Start update** when a
-newer CLI or independently approved SDK is available (including SDK-only drift). Refresh updates the progress view; the detached
+newer CLI is available or the SDK needs to catch up to the approved CLI. Refresh updates the progress view; the detached
 operation edits the original update panel with the final result, including after
 bot restarts. Its bot/chat/topic/message identity is saved before launch. No
 separate completion message is sent; pending buttons are removed on completion.
@@ -44,13 +44,25 @@ to load the setting. Do not commit host-specific approval files or credentials.
 
 The manifest's `artifacts` array must contain the exact target `version`,
 `platform`, `arch`, HTTPS `url`, archive `sha256`, `format: "tar.gz"`, and
-`binary` basename. Each entry must also include `sdk.version`, `sdk.integrity`
+`layout: "codex-package-v1"` and `binary: "codex"`. Each entry must also include `sdk.version`, `sdk.integrity`
 (npm SHA-512 SRI), and `sdk.lockSha256`. The latter is the SHA-256 returned by
 `dependencyGraphDigest()` for the complete independently reviewed candidate
 lockfile, not the raw JSON file hash. Review every changed package's source and
 integrity; trusting only the SDK package is insufficient. Approval for one
 version or dependency graph does not authorize another. Keep approval records
 and dependency staging in `MAINTENANCE_CONTROL_DIR`, outside model workspaces.
+
+### Migrating existing approvals
+
+For each target release, select the full `codex-package-<target>.tar.gz`
+archive, review its URL and SHA-256 independently, and replace the old URL
+and hash along with the layout and binary fields. Match `sdk.version` to the
+CLI version and review the SDK integrity and complete lockfile digest.
+See the [trust file example](security-boundaries.md#cli-update-trust-manifest).
+A single-executable archive cannot be upgraded by changing its metadata.
+Existing installations keep running while updates await approval.
+
+### Sandbox prerequisites
 
 Verification requires Bubblewrap mount, PID and network isolation. On Ubuntu
 24.04, `bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted` can mean
@@ -66,12 +78,12 @@ restriction. Confirm isolation works before retrying; do not skip verification.
    through arbitrary callback text.
 2. A host lock serializes bot update requests. The detached systemd service also
    holds the standalone installer's native `install.lock` using `flock`.
-3. Download the exact independently approved CLI archive and verify its digest
-   before extracting or executing it. No remote installer script is executed.
-   The same trust entry must contain `sdk.version`, `sdk.integrity` (npm
-   sha512 SRI), and the complete `sdk.lockSha256`, reviewed independently of the update download. The SDK version
-   can differ from the CLI version when explicitly approved. Missing SDK trust
-   fails closed rather than silently performing a CLI-only update.
+3. Download the approved full Linux standalone archive and verify its SHA-256
+   before extraction. No remote installer script is executed. Preserve the
+   package layout, including helpers and resources. In a fresh temporary home,
+   check CLI and exec-server versions, run a local calculation through the code
+   mode host over gRPC stdio and search the package manifest with bundled
+   ripgrep. These probes require no model request.
    Copy regular tracked files from a Git checkout without source changes to a private
    `MAINTENANCE_CONTROL_DIR/dependencies/run-<id>/project` directory; never copy
    `.env`, state or account credentials. A tracked root `.npmrc` is accepted only
@@ -88,12 +100,14 @@ restriction. Confirm isolation works before retrying; do not skip verification.
    without cancelling jobs. The bot stops briefly and worker idle is checked
    again before selection.
 5. Recheck the Git revision, manifests and installed SDK before applying.
+   Verify the staged package tree digest after the idle wait, immediately before
+   switching and after restart. Repeat the local probes after switching links.
    The original command/current links and native auto-update selection marker
    are saved before switching. Existing native auto-update eligibility is preserved. Required
    services stop for dependency activation: persist the transaction, retain the
    old node_modules tree and manifests, then install the verified tree and files.
    Services restart, CLI/SDK versions and worker connectivity are checked, and the
-   running external app-server executable must match the target version.
+   running external app-server must use the selected executable and version.
    After worker restart, a read-only status handshake retries transient socket
    startup errors for up to thirty seconds before restarting the bot. A spawned
    systemd process alone does not prove the socket is ready; permanent errors

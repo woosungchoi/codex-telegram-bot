@@ -10,7 +10,7 @@ import { buildCodexClientOptions } from "../src/codex/thread_factory.js";
 import { fullBackupAuthorized, requireFullBackup, verifyBackupDestination } from "../src/maintenance/backup_authorization.js";
 import { anchoredCreate, anchoredMove, anchoredUnlink, fileIdentity } from "../src/fs/anchored.js";
 import { listUploadFiles, deleteUploadCandidates } from "../src/uploads.js";
-import { approvedArtifact, extractApprovedBinary } from "../src/maintenance/update_artifact.js";
+import { approvedArtifact, extractApprovedPackage } from "../src/maintenance/update_artifact.js";
 import { stageCodexRelease } from "../src/maintenance/update_install.js";
 import { validatePackageUpdate, readCandidate } from "../scripts/publish_package_update.mjs";
 import { tarFixture } from "./helpers/tar_fixture.mjs";
@@ -133,11 +133,11 @@ test("trust manifest binds exact version and platform and refuses permissive or 
 });
 test("artifact hash is checked before archive parsing", () => {
   const { archive, entry } = tarFixture();
-  assert.equal(extractApprovedBinary(archive, entry).toString(), "verified executable");
-  assert.throws(() => extractApprovedBinary(Buffer.from("malicious not gzip"), entry), /digest mismatch/);
+  assert.equal(extractApprovedPackage(archive, entry).get("bin/codex").data.toString(), "verified executable");
+  assert.throws(() => extractApprovedPackage(Buffer.from("malicious not gzip"), entry), /digest mismatch/);
 });
 for (const changes of [{ name: "../codex-test" }, { name: "/codex-test" }, { type: "2" }, { type: "1" }, { type: "x" }, { name: "another-binary" }]) test(`approved archive still rejects unsafe entry ${JSON.stringify(changes)}`, () => {
-  const { archive, entry } = tarFixture(changes); assert.throws(() => extractApprovedBinary(archive, entry));
+  const { archive, entry } = tarFixture(changes); assert.throws(() => extractApprovedPackage(archive, entry));
 });
 
 test("package publisher accepts only bounded version-only JSON and registry lock entries", async () => {
@@ -195,4 +195,25 @@ test("quarantine rejects a source parent replaced with an external symlink after
   await assert.rejects(anchoredMove(root, source, identity, dest, path.join(dest, "file")));
   assert.equal(await fs.readFile(path.join(outside, "file"), "utf8"), "outside keep");
   await assert.rejects(fs.access(dest));
+});
+
+test("the full package requires both helpers, resources and matching metadata", () => {
+  for (const omit of ["bin/codex", "bin/codex-code-mode-host", "bin/codex-exec-server", "codex-package.json", "codex-path/rg", "codex-resources/bwrap"]) {
+    const { archive, entry } = tarFixture({ omit });
+    assert.throws(() => extractApprovedPackage(archive, entry), /Missing|manifest/);
+  }
+  for (const manifest of [{ version: "0.0.1" }, { target: "wrong" }, { execServer: "../server" }]) {
+    const { archive, entry } = tarFixture({ manifest });
+    assert.throws(() => extractApprovedPackage(archive, entry), /mismatch/);
+  }
+});
+
+test("package parsing accepts only timestamp PAX records and unique regular paths", () => {
+  const pax = { name: "././@PaxHeader", type: "x", body: "28 mtime=1797366444.4549055\n" };
+  const valid = tarFixture({ extra: [pax, { name: "codex-resources/notice", body: "license" }] });
+  assert.equal(extractApprovedPackage(valid.archive, valid.entry).size, 7);
+  for (const extra of [{ ...pax, body: "17 path=../other\n" }, { name: "bin/codex" }, { name: "bin/../evil" }, { name: "bin/tool", type: "2" }]) {
+    const { archive, entry } = tarFixture({ extra: [extra] });
+    assert.throws(() => extractApprovedPackage(archive, entry));
+  }
 });
