@@ -204,6 +204,7 @@ test("scheduled queue serialization retains account and exact chat/topic across 
   const key = taskChatKey(item.id);
   const saved = serializePendingTurn(f.queue.get(key)[0]);
   const hydrated = normalizePendingTurn(JSON.parse(JSON.stringify(saved)), { chatKey: key });
+  assert.equal(hydrated.inputText, `job\n${hydrated.text}`);
   assert.equal(hydrated.chatId, 1); assert.equal(hydrated.messageThreadId, 55);
   assert.equal(hydrated.accountId, "default"); assert.equal(hydrated.chatType, "private");
   const f2 = await workspaceFixture(t, { state: JSON.parse(JSON.stringify(f.state)) });

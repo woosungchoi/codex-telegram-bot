@@ -1,9 +1,10 @@
+import { REASONING_EFFORTS } from "../codex/reasoning_efforts.js";
 import { LocalizedError, VALID_LANGUAGES } from "../i18n.js";
 
 export const CONFIG_VALID = {
   approval: new Set(["never", "on-request", "on-failure", "untrusted"]),
   sandbox: new Set(["read-only", "workspace-write", "danger-full-access"]),
-  reasoning: new Set(["minimal", "low", "medium", "high", "xhigh", "max", "ultra"]),
+  reasoning: new Set(REASONING_EFFORTS),
   webSearch: new Set(["disabled", "cached", "live"]),
   codexTransport: new Set(["sdk", "app-server-direct"]),
   codexWorkerMode: new Set(["sidecar", "inline"]),

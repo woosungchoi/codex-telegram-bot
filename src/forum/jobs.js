@@ -43,7 +43,7 @@ export function createForumJobs(r, { service, accounts, text: t, now = Date.now 
         bindingId: topic.bindingId, accountId, userId: ctx.from.id, prompt: prompt.trim(), createdAt: at, status: "queued",
         origin: { ...forumDestination(group, forumTopicId(ctx)), originMessageId: ctx.message?.message_id ?? ctx.callbackQuery?.message?.message_id } };
       const prepared = { authorizationVersion: 1, botId: String(r.bot.botInfo.id), requesterUserId: String(job.userId), isForum: forumChatType(group) === "supergroup", id: jobId, kind: "forum", chatKey: key, ...forumDestination(group, id), accountId,
-        text: job.prompt, inputText: r.applyPersonaPrompt(job.prompt), imagePaths: [],
+        text: job.prompt, inputText: r.applyPersonaPrompt(job.prompt, { background: true }), imagePaths: [],
         enqueuedAt: new Date(at).toISOString(), expiresAt: new Date(at + 86400_000).toISOString() };
       state.jobs[job.id] = job;
       // The queue and job receipt share one atomic state write. No execution is

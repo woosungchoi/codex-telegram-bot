@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createTelegramRuntimeContext } from "../src/telegram/runtime_context.js";
 
-function createFixture() {
+function createFixture(options = {}) {
   const sent = [];
   const chats = new Map();
   const runtime = createTelegramRuntimeContext({
@@ -14,6 +14,7 @@ function createFixture() {
     },
     settings: { personaPrompt: "", uploadMaxBytes: 0, uploadDir: "/tmp/unused" },
     chats: {
+      getEffectiveOptions: () => options,
       get(chatKey) {
         if (!chats.has(chatKey)) chats.set(chatKey, {});
         return chats.get(chatKey);
@@ -23,7 +24,7 @@ function createFixture() {
     localization: { language: () => "en", text: (key) => key },
     formatting: { bytes: String }
   });
-  return { runtime, sent };
+  return { runtime, sent, chats };
 }
 
 test("synthetic Telegram context preserves topic and reply routing", async () => {
@@ -85,4 +86,32 @@ test("existing turn contexts are reused without mutation", () => {
   const turn = { ctx };
   assert.equal(runtime.ensureTurnContext(turn), ctx);
   assert.equal(turn.ctx, ctx);
+});
+
+test("only interactive streamed turns with agent updates request progress", () => {
+  const options = { liveProgressEnabled: true, liveProgressSource: "both", streamEvents: true };
+  const { runtime, chats } = createFixture(options);
+  const render = () => runtime.applyPersonaPrompt("message", { chatKey: "chat" });
+  assert.match(render(), /60 seconds/);
+  assert.match(render(), /<\/style_instruction>\n\nmessage$/);
+  options.liveProgressSource = "agent";
+  assert.match(render(), /60 seconds/);
+  for (const change of [{ liveProgressSource: "activity" }, { liveProgressEnabled: false }, { streamEvents: false }]) {
+    const saved = { ...options };
+    Object.assign(options, change);
+    assert.doesNotMatch(render(), /60 seconds/);
+    Object.assign(options, saved);
+  }
+  chats.set("chat", { outputSchema: { type: "object" } });
+  assert.doesNotMatch(render(), /60 seconds/);
+  assert.doesNotMatch(runtime.applyPersonaPrompt("new"), /60 seconds/);
+});
+
+test("unattended prompts preserve silence instructions without reading chat state", () => {
+  const { runtime, chats } = createFixture();
+  const job = runtime.applyPersonaPrompt("Return JSON", { background: true });
+  assert.match(job, /Unattended job.*silence conditions/);
+  assert.doesNotMatch(job, /60 seconds/);
+  assert.ok(job.endsWith("\n\nReturn JSON"));
+  assert.equal(chats.size, 0);
 });

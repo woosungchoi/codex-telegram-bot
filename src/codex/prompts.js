@@ -24,10 +24,23 @@ export function defaultRichMarkdownPrompt(language = "en") {
   return DEFAULT_RICH_MARKDOWN_PROMPTS[language] || DEFAULT_RICH_MARKDOWN_PROMPTS.en;
 }
 
-export function buildStyleInstructionPrompt({ language = "en", personaPrompt = "" } = {}) {
+const TASK_GUIDANCE = [
+  "Use quoted messages and attachments as context for the current request. Check feedback against evidence.",
+  "Complete and verify authorized work. If blocked, try another in-scope approach, finish independent steps and report what remains. Check uncertain outcomes before retrying. Ask before substituting a different result.",
+  "Write for the intended audience. Keep internal deliberations out of deliverables and honor exact output formats."
+].join("\n");
+
+export function buildStyleInstructionPrompt({
+  language = "en", personaPrompt = "", background = false, agentProgress = false
+} = {}) {
+  const delivery = background
+    ? "Unattended job. Respect any silence conditions. Otherwise return only the requested result and relevant blockers. Skip conversational updates."
+    : agentProgress && "For longer tasks, briefly explain the plan and share meaningful progress about every 60 seconds while working. Skip unchanged waits and keep updates separate from the final result.";
   return [
     personaPrompt || defaultPersonaPrompt(language),
     defaultRichMarkdownPrompt(language),
+    TASK_GUIDANCE,
+    delivery,
     IMAGE_TOOL_OUTPUT_SAFETY_PROMPT
   ].filter(Boolean).join("\n\n");
 }

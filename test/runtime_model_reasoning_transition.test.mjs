@@ -18,7 +18,8 @@ const MODELS = [
     fastSupported: false,
     supportedReasoning: [{ effort: "high", description: "" }]
   },
-  { slug: "known-empty", supportedReasoning: [] }
+  { slug: "known-empty", supportedReasoning: [] },
+  { slug: "gpt-6.3-astra", supportedReasoning: [{ effort: "high" }, { effort: "persistent" }] }
 ];
 
 function createHarness(configuredReasoning, initialOptions, configuredModel = "gpt-5.6-sol") {
@@ -276,4 +277,15 @@ test("settings model flow clears stale Fast and offers Fast only after compatibl
   await fast.settingsReasoning(fast.ctx("ultra"), "ultra", { continueToFast: true });
   assert.equal(fast.state.chats.chat.options.modelReasoningEffort, "ultra");
   assert.match(fast.counters.replies.at(-1), /fast/);
+});
+
+test("persistent reasoning needs an explicit selection and catalog support", async () => {
+  const astra = createHarness("high", {}, "gpt-6.3-astra");
+  await astra.command(astra.ctx(""), "modelReasoningEffort", "persistent");
+  assert.equal(observable(astra).options.modelReasoningEffort, "persistent");
+  await astra.command(astra.ctx(""), "modelReasoningEffort", "default");
+  assert.deepEqual(observable(astra).options, {});
+  const other = createHarness("high", {});
+  await other.command(other.ctx(""), "modelReasoningEffort", "persistent");
+  assertRejected(other, {});
 });

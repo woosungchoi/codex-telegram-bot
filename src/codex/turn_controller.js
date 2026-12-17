@@ -297,14 +297,15 @@ export function createTurnRuntimeController({
   async function prepareCodexTurn(ctx, text, loadImages) {
     const replyContext = await context.buildReplyContext(ctx);
     const imagePaths = [...replyContext.imagePaths, ...await loadImages()];
-    const inputText = context.applyPersonaPrompt(mergeReplyContext(text, replyContext));
+    const chatKey = context.getChatKey(ctx);
+    const inputText = context.applyPersonaPrompt(mergeReplyContext(text, replyContext), { chatKey });
     const enqueuedAt = now();
     const messageMeta = context.telegramMessageMeta(ctx);
     return {
       id: queue.createItemId(),
       ctx,
-      chatKey: context.getChatKey(ctx),
-      ...requestProvenance(ctx, settings.selectedAccount?.(context.getChatKey(ctx)) || "default"),
+      chatKey,
+      ...requestProvenance(ctx, settings.selectedAccount?.(chatKey) || "default"),
       chatId: ctx.chat?.id ?? ctx.from?.id,
       ...messageMeta,
       kind: "user",

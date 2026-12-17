@@ -104,7 +104,7 @@ chat/thread metadata, queue, upload, recovery 기록, backup이 포함될 수 �
 - `CODEX_APP_SERVER_DIRECT_TIMEOUT_MS`: 선택적 direct app-server 요청 timeout, 기본값 `5000`
 - `CODEX_SESSIONS_DIR`: 기본값은 `$CODEX_HOME/sessions`
 - `CODEX_MODELS_CACHE_FILE`: Telegram 모델 버튼에 쓰는 Codex 모델 cache, 기본값은 `$CODEX_HOME/models_cache.json`
-- `CODEX_MODEL`: global 기본 model입니다. Global `CODEX_REASONING_EFFORT`는 global `CODEX_MODEL`이 지원하는 값이어야 하며, Telegram은 알려진 per-chat model/effort 조합을 현재 Codex catalog capability에 맞춰 검증합니다.
+- `CODEX_MODEL`: global 기본 model입니다. Global `CODEX_REASONING_EFFORT`는 global `CODEX_MODEL`이 지원하는 값이어야 하며, Telegram은 알려진 per-chat model/effort 조합을 현재 Codex catalog capability에 맞춰 검증합니다. 비워 두면 공급자 기본값을 따릅니다. [GPT-6.3 Astra](https://developers.openai.com/api/docs/guides/latest-model)를 사용하려면 `CODEX_MODEL=gpt-6.3-astra`로 지정하고 지원되는 추론 강도를 유지하세요. 채팅별 설정이 우선하며, 이 모델의 기존 `ultrafast` 속도 설정은 실행할 때만 `fast`로 처리합니다.
 - `CODEX_REASONING_EFFORT`: global 기본 reasoning effort입니다. 현재 Codex catalog capability가 picker option을 결정하며, Telegram은 선택된 알려진 모델이 알리지 않은 effort를 거부합니다. Max (`max`)는 단일 작업을 깊게 추론합니다. Ultra (`ultra`)는 자동 위임을 활성화하며 catalog가 알릴 때만 표시됩니다. 높은 effort는 latency와 usage를 늘릴 수 있습니다.
 - `CODEX_BASE_URL`, `CODEX_API_KEY`, `CODEX_CONFIG_JSON`, `CODEX_ENV_JSON`: 선택적 `Codex` SDK 생성자 설정
 
@@ -119,7 +119,7 @@ chat/thread metadata, queue, upload, recovery 기록, backup이 포함될 수 �
 - `CODEX_CONTEXT_COMPACT_THRESHOLD_PERCENT`: guard 안내 기준이자 `CODEX_MODEL_CONTEXT_WINDOW`가 있을 때 `CODEX_AUTO_COMPACT_TOKEN_LIMIT` 계산에 쓰는 context 사용률입니다. 기본값은 `75`
 - `CODEX_CONTEXT_MIN_REMAINING_TOKENS`: 현재 thread의 남은 토큰이 이 값 이하일 때도 안내합니다. 기본값은 `40000`
 - `CODEX_SKIP_GIT_REPO_CHECK`: Git 저장소 밖 Codex turn 허용 여부. 기본값은 `false`이며 명시적으로 필요할 때만 `true`로 설정하세요.
-- `CODEX_PERSONA_PROMPT`: 모든 Codex turn 앞에 붙일 선택적 style instruction. 비워두면 `TELEGRAM_LANGUAGE`에 맞는 내장 prompt를 사용합니다. 선택한 언어의 Telegram rich Markdown 서식 지침은 항상 함께 추가됩니다.
+- `CODEX_PERSONA_PROMPT`: 모든 Codex turn 앞에 붙일 선택적 style instruction. 비워두면 `TELEGRAM_LANGUAGE`에 맞는 내장 prompt를 사용합니다. 선택한 언어의 Telegram rich Markdown 서식 지침은 항상 함께 추가됩니다. 스트리밍과 에이전트 진행 안내를 켠 대화에서는 긴 작업 중 의미 있는 변경이 있을 때 약 1분 간격으로 알려 달라고 요청합니다. 실제 발송 제한은 그대로 유지됩니다. 예약 작업과 포럼에 배정한 작업에서는 무응답 조건을 지키고 대화용 진행 안내를 생략하도록 요청합니다.
 - `TELEGRAM_REACTIONS_ENABLED`: inbound 메시지 처리 결과 reaction 사용 여부, 기본값 `true`
 - `TELEGRAM_THINKING_REACTION`, `TELEGRAM_COMPLETE_REACTION`, `TELEGRAM_ERROR_REACTION`, `TELEGRAM_STOPPED_REACTION`: 처리 상태별 reaction emoji
 - `TELEGRAM_FORMAT_CODEX_ANSWERS`: `markdown`은 Codex 답변을 Telegram rich Markdown으로 먼저 보내고 실패 시 안전한 Telegram HTML로 fallback하며, `safe`는 code span/block만 렌더링하고, `off`는 plain text로 보냅니다.
@@ -383,7 +383,7 @@ PR 체크리스트와 locale metadata 형식은 `docs/translations.md`에 정리
 - `/workdir <absolute-dir|default>`, `/workdir_default`
 - `/sandbox`, `/sandbox_read_only`, `/sandbox_workspace_write`, `/sandbox_danger_full_access`, `/sandbox_default`
 - `/approval`, `/approval_never`, `/approval_on_request`, `/approval_on_failure`, `/approval_untrusted`, `/approval_default`
-- `/reasoning`, `/reasoning_minimal`, `/reasoning_low`, `/reasoning_medium`, `/reasoning_high`, `/reasoning_xhigh`, `/reasoning_default`: reasoning picker를 열거나 effort를 설정 또는 reset합니다. `/reasoning max`와 `/reasoning ultra`는 현재 catalog가 선택한 모델에 알린 경우에만 해당 effort를 선택하며, Telegram은 선택한 알려진 모델이 지원하지 않는 effort를 거부합니다.
+- `/reasoning`, `/reasoning_minimal`, `/reasoning_low`, `/reasoning_medium`, `/reasoning_high`, `/reasoning_xhigh`, `/reasoning_default`: reasoning picker를 열거나 effort를 설정 또는 reset합니다. `/reasoning max`와 `/reasoning ultra`는 현재 catalog가 선택한 모델에 알린 경우에만 해당 effort를 선택하며, Telegram은 선택한 알려진 모델이 지원하지 않는 effort를 거부합니다. 선택한 모델의 카탈로그가 지원할 때만 `/reasoning persistent` 또는 `/reasoning_persistent`를 사용할 수 있습니다. 시간이 길어지고 사용량이 늘 수 있습니다. `/reasoning_default`로 초기화할 수 있습니다.
 - `/websearch`, `/websearch_disabled`, `/websearch_cached`, `/websearch_live`, `/websearch_default`
 - `/network`, `/network_on`, `/network_off`, `/network_default`
 - `/skipgit`, `/skipgit_on`, `/skipgit_off`, `/skipgit_default`

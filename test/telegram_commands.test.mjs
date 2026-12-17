@@ -16,8 +16,8 @@ test("registered commands are recognized", () => {
   assert.equal(isRegisteredTelegramCommandText({ text: "/start@my_bot", entities: [{ type: "bot_command", offset: 0, length: 13 }] }), true);
 });
 
-test("max and ultra reasoning shortcuts are recognized in supported command forms", () => {
-  for (const command of ["/reasoning_max", "/reasoning_ultra"]) {
+test("extended reasoning shortcuts are recognized in supported command forms", () => {
+  for (const command of ["/reasoning_max", "/reasoning_ultra", "/reasoning_persistent"]) {
     const cases = [
       ["exact bot_command entity", botCommandMessage(command)],
       ["entity-less exact command", { text: command }],

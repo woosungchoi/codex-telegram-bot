@@ -297,6 +297,10 @@ test("missing corrupt and wrong-shape caches deterministically use fallback mode
   assert.deepEqual(catalogs[1], catalogs[0]);
   assert.deepEqual(catalogs[2], catalogs[0]);
   const fallback = catalogs[0];
+  const astra = findCodexModel(fallback, "gpt-6.3-astra");
+  assert.equal(astra.defaultReasoning, "medium");
+  assert.equal(astra.fastSupported, true);
+  assert.deepEqual(efforts(astra), SOL_EFFORTS);
   assert.deepEqual(efforts(findCodexModel(fallback, "gpt-5.6-sol")), SOL_EFFORTS);
   assert.deepEqual(efforts(findCodexModel(fallback, "gpt-5.6-terra")), SOL_EFFORTS);
   assert.deepEqual(efforts(findCodexModel(fallback, "gpt-5.6-luna")), LUNA_EFFORTS);

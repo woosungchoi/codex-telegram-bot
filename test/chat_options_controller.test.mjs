@@ -140,3 +140,18 @@ test("attachment capabilities stay specific to each turn and are removed on the 
   assert.deepEqual(controller.getEffectiveOptions("a", []).additionalDirectories, ["/shared"]);
   assert.deepEqual(controller.getEffectiveOptions("b", []).additionalDirectories, ["/shared"]);
 });
+
+test("Astra 6.3 maps legacy ultrafast without changing stored preferences or ultra reasoning", () => {
+  const { controller } = createHarness();
+  const chat = controller.getChatState("legacy");
+  chat.options = { model: "gpt-6.3-astra", serviceTier: "ultrafast", modelReasoningEffort: "ultra" };
+  const effective = controller.getEffectiveOptions("legacy");
+  assert.equal(effective.serviceTier, "fast");
+  assert.equal(effective.modelReasoningEffort, "ultra");
+  assert.equal(chat.options.serviceTier, "ultrafast");
+  chat.options.model = "custom-model";
+  assert.equal(controller.getEffectiveOptions("legacy").serviceTier, "ultrafast");
+  chat.options = { model: "gpt-6.3-astra" };
+  assert.equal(controller.getEffectiveOptions("legacy").modelReasoningEffort, "high");
+  assert.equal(controller.getEffectiveOptions("legacy").serviceTier, undefined);
+});

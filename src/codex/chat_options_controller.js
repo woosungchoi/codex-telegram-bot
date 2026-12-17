@@ -60,9 +60,14 @@ export function createChatOptionsController({
 
   function getEffectiveOptions(chatKey, inputDirectories) {
     const chat = getChatState(chatKey);
-    return { ...defaultChatOptions(), ...chat.options,
+    const effective = { ...defaultChatOptions(), ...chat.options,
       additionalDirectories: [...mergeAdditionalDirectories(settings.additionalDirectories, settings.uploadDir), ...(inputDirectories ?? settings.inputDirectories?.(chatKey) ?? [])],
       ...(chat.forumBinding?.cwd ? { workingDirectory: chat.forumBinding.cwd } : {}) };
+    // Migrate the old speed tier only for Astra 6.3. Reasoning effort is independent.
+    if (effective.model === "gpt-6.3-astra" && effective.serviceTier === "ultrafast") {
+      effective.serviceTier = "fast";
+    }
+    return effective;
   }
 
   function effectiveModelSlug(chatKey) {
