@@ -49,7 +49,7 @@ export async function workspaceFixture(t, options = {}) {
       messages.push(msg); return msg;
     },
     editOrReplyHtml: editOrReplyTelegramHtml,
-    sendPanel: (ctx) => r.replyHtml(ctx, "Main menu"), applyPersonaPrompt: (v) => `persona\n${v}`,
+    sendPanel: (ctx) => r.replyHtml(ctx, "Main menu"), applyPersonaPrompt: (v, { background } = {}) => `${background ? "job" : "persona"}\n${v}`,
     enqueuePendingTurn: async (key, prepared) => {
       queue.set(key, [...(queue.get(key) || []), prepared]); state.queues ||= {}; state.queues[key] = queue.get(key);
       await r.saveState(); return { ok: true, position: 1 };

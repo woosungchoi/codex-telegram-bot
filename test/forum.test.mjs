@@ -181,7 +181,7 @@ test("General prompts dispatch once through buttons; results and notices use dis
   assert.equal(job.origin.botId, 123);
   assert.equal(prepared.messageThreadId, topic.id);
   assert.equal(prepared.chatId, GROUP);
-  assert.equal(prepared.inputText, "persona\nFix login");
+  assert.equal(prepared.inputText, "job\nFix login");
   assert.equal(f.forwarded.length, 0);
   await f.forum.jobs.beforeTurn(job.targetKey, prepared);
   assert.equal(job.status, "running");

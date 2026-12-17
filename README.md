@@ -116,7 +116,7 @@ Edit `.env`:
 - `CODEX_APP_SERVER_DIRECT_TIMEOUT_MS`: timeout for optional direct app-server requests, default `5000`
 - `CODEX_SESSIONS_DIR`: defaults to `$CODEX_HOME/sessions`
 - `CODEX_MODELS_CACHE_FILE`: Codex model cache used by Telegram model buttons, default `$CODEX_HOME/models_cache.json`
-- `CODEX_MODEL`: global default model. The global `CODEX_REASONING_EFFORT` must be supported by the global `CODEX_MODEL`; Telegram validates known per-chat model/effort pairs against current Codex catalog capabilities.
+- `CODEX_MODEL`: global default model. The global `CODEX_REASONING_EFFORT` must be supported by the global `CODEX_MODEL`; Telegram validates known per-chat model/effort pairs against current Codex catalog capabilities. Leave blank for provider defaults. For [GPT-6.3 Astra](https://developers.openai.com/api/docs/guides/latest-model), set `CODEX_MODEL=gpt-6.3-astra` and retain a supported effort. Chat choices take precedence. A legacy `ultrafast` tier resolves to `fast` for this model only.
 - `CODEX_REASONING_EFFORT`: global default reasoning effort. Current Codex catalog capabilities drive the picker, and Telegram rejects an effort that the selected known model does not advertise. Max (`max`) provides deep single-task reasoning. Ultra (`ultra`) enables automatic delegation and appears only when the catalog advertises it. Higher efforts can increase latency and usage.
 - `CODEX_BASE_URL`, `CODEX_API_KEY`, `CODEX_CONFIG_JSON`, `CODEX_ENV_JSON`: optional `Codex` SDK constructor settings
 
@@ -131,7 +131,7 @@ On headless hosts, a missing or blocked Secret Service/keyring can delay MCP ini
 - `CODEX_CONTEXT_COMPACT_THRESHOLD_PERCENT`: context usage percentage used for guard notices and for deriving `CODEX_AUTO_COMPACT_TOKEN_LIMIT` when `CODEX_MODEL_CONTEXT_WINDOW` is set, default `75`
 - `CODEX_CONTEXT_MIN_REMAINING_TOKENS`: also notify when the current thread has this many or fewer tokens remaining, default `40000`
 - `CODEX_SKIP_GIT_REPO_CHECK`: allow Codex turns outside a Git repository, default `false`; set `true` only when you intentionally want Codex to run outside Git worktrees
-- `CODEX_PERSONA_PROMPT`: optional override style instruction prepended to every Codex turn. Leave it empty to use the built-in prompt matching `TELEGRAM_LANGUAGE`. The bot always appends built-in Telegram rich Markdown formatting guidance for the selected language.
+- `CODEX_PERSONA_PROMPT`: optional override style instruction prepended to every Codex turn. Leave it empty to use the built-in prompt matching `TELEGRAM_LANGUAGE`. The bot always appends built-in Telegram rich Markdown formatting guidance for the selected language. Long interactive tasks request meaningful updates about once a minute when streaming and agent progress are enabled. Delivery limits still apply. Scheduled and dispatched jobs receive separate instructions to honor silence rules and omit conversational updates.
 - `TELEGRAM_REACTIONS_ENABLED`: enable processing result reactions on inbound messages, default `true`
 - `TELEGRAM_THINKING_REACTION`, `TELEGRAM_COMPLETE_REACTION`, `TELEGRAM_ERROR_REACTION`, `TELEGRAM_STOPPED_REACTION`: reaction emoji for processing states
 - `TELEGRAM_FORMAT_CODEX_ANSWERS`: `markdown` sends Codex answers through Telegram rich Markdown first and falls back to safe Telegram HTML, `safe` renders only code spans/blocks, `off` sends plain text
@@ -437,7 +437,7 @@ but remain available for typed use and automation:
 - `/workdir <absolute-dir|default>`, `/workdir_default`
 - `/sandbox`, `/sandbox_read_only`, `/sandbox_workspace_write`, `/sandbox_danger_full_access`, `/sandbox_default`
 - `/approval`, `/approval_never`, `/approval_on_request`, `/approval_on_failure`, `/approval_untrusted`, `/approval_default`
-- `/reasoning`, `/reasoning_minimal`, `/reasoning_low`, `/reasoning_medium`, `/reasoning_high`, `/reasoning_xhigh`, `/reasoning_default`: open, set, or reset reasoning. `/reasoning max` and `/reasoning ultra` select those efforts when the current catalog advertises them for the selected model; Telegram rejects unsupported efforts for a known selected model.
+- `/reasoning`, `/reasoning_minimal`, `/reasoning_low`, `/reasoning_medium`, `/reasoning_high`, `/reasoning_xhigh`, `/reasoning_default`: open, set, or reset reasoning. `/reasoning max` and `/reasoning ultra` select those efforts when the current catalog advertises them for the selected model; Telegram rejects unsupported efforts for a known selected model. Use `/reasoning persistent` or `/reasoning_persistent` when the selected model advertises it in the account's catalog. Long tasks can consume more time and quota. Reset with `/reasoning_default`.
 - `/websearch`, `/websearch_disabled`, `/websearch_cached`, `/websearch_live`, `/websearch_default`
 - `/network`, `/network_on`, `/network_off`, `/network_default`
 - `/skipgit`, `/skipgit_on`, `/skipgit_off`, `/skipgit_default`

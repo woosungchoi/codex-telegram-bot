@@ -79,7 +79,7 @@ export function createTaskScheduler(r, { accounts, now = Date.now } = {}) {
         authorizationVersion: 1, botId: String(task.destination.botId), requesterUserId: String(task.userId), isForum: task.destination.isForum === true,
         id, kind: "scheduled", accountId: task.accountId, chatKey: key, chatId: task.destination.chatId, chatType: task.destination.chatType,
         messageThreadId: task.destination.messageThreadId, text,
-        inputText: r.applyPersonaPrompt(text), imagePaths: [],
+        inputText: r.applyPersonaPrompt(text, { background: true }), imagePaths: [],
         enqueuedAt: new Date(at).toISOString(), expiresAt: new Date(at + 86400_000).toISOString()
       };
       // enqueue saves the receipt and the queue together in the same state file.

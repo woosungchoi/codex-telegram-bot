@@ -93,6 +93,7 @@ test("chat router registers model, reasoning, and option command families", () =
     "model",
     "reasoning",
     "reasoning_ultra",
+    "reasoning_persistent",
     "fast_status",
     "sandbox_workspace_write",
     "websearch_live",

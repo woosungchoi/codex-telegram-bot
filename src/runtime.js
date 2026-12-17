@@ -1,3 +1,4 @@
+import { REASONING_EFFORTS } from "./codex/reasoning_efforts.js";
 import { requireControlSeparation } from "./maintenance/control_receipt.js";
 import { requireOperator } from "./operator_authorization.js";
 import { authorizeStoredRequest } from "./authorization.js";
@@ -105,7 +106,7 @@ const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const VALID = {
   approval: new Set(["never", "on-request", "on-failure", "untrusted"]),
   sandbox: new Set(["read-only", "workspace-write", "danger-full-access"]),
-  reasoning: new Set(["minimal", "low", "medium", "high", "xhigh", "max", "ultra"]),
+  reasoning: new Set(REASONING_EFFORTS),
   serviceTier: new Set(["fast", "flex"]),
   webSearch: new Set(["disabled", "cached", "live"]),
   codexTransport: new Set([CODEX_TRANSPORT_SDK, CODEX_TRANSPORT_APP_SERVER_DIRECT]),
@@ -229,7 +230,8 @@ const {
     uploadDir: config.uploadDir
   },
   chats: {
-    get: (...args) => getChatState(...args)
+    get: (...args) => getChatState(...args),
+    getEffectiveOptions: (chatKey) => getEffectiveOptions(chatKey)
   },
   persistence: {
     save: () => saveState(config.stateFile, state)

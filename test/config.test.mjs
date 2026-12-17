@@ -241,7 +241,7 @@ test("readConfig parses Codex transport and worker env values", () => {
   assert.equal(config.codexAppServerDirectTimeoutMs, 12000);
 });
 
-for (const effort of ["max", "ultra"]) {
+for (const effort of ["max", "ultra", "persistent"]) {
   test(`readConfig accepts configured Codex reasoning effort ${effort}`, () => {
     const config = readTestConfig({ CODEX_REASONING_EFFORT: effort });
     assert.equal(config.codexReasoningEffort, effort);

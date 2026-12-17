@@ -15,6 +15,7 @@ const SOL_REASONING = [
 const LUNA_REASONING = SOL_REASONING.slice(0, 5);
 
 const FALLBACK_MODEL_DEFINITIONS = [
+  ["gpt-6.3-astra", "GPT-6.3 Astra", true, "medium", SOL_REASONING],
   ["gpt-5.6-sol", "GPT-5.6-Sol", true, "low", SOL_REASONING],
   ["gpt-5.6-terra", "GPT-5.6-Terra", true, "medium", SOL_REASONING],
   ["gpt-5.6-luna", "GPT-5.6-Luna", true, "medium", LUNA_REASONING],

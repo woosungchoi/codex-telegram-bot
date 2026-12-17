@@ -14,12 +14,10 @@ test("default style instructions include English rich Markdown guidance", () => 
   assert.match(prompt, /inline code/);
   assert.match(prompt, /fenced code blocks/);
   assert.match(prompt, /\*\*bold\*\*/);
-  assert.match(prompt, /Avoid compressing substantial answers into one dense paragraph/);
-  assert.match(prompt, /Telegram-friendly layout/);
-  assert.match(prompt, /Use Markdown tables only when they are compact and likely to fit on mobile/);
-  assert.match(prompt, /For long explanatory comparisons, prefer bullets or short key\/value sections/);
+  assert.match(prompt, /Answer simple questions directly/);
+  assert.match(prompt, /only when they fit on mobile/);
   assert.match(prompt, /actual available HTTP\(S\) URLs directly/);
-  assert.match(prompt, /Show local file paths as inline code, not Markdown hyperlinks/);
+  assert.match(prompt, /Keep local paths as inline code/);
 });
 
 test("style instructions keep image tool output bounded and rotate long image sessions", () => {
@@ -40,12 +38,9 @@ test("default style instructions include Korean rich Markdown guidance", () => {
   assert.match(prompt, /inline code/);
   assert.match(prompt, /fenced code block/);
   assert.match(prompt, /\*\*bold\*\*/);
-  assert.match(prompt, /빽빽한 문단으로 압축하지 않습니다/);
-  assert.match(prompt, /Telegram에서 읽기 좋게 구분합니다/);
-  assert.match(prompt, /표는 짧고 모바일에서 한눈에 들어갈 때만 사용합니다/);
-  assert.match(prompt, /긴 설명형 비교는 bullet 또는 짧은 key\/value 섹션을 우선합니다/);
+  assert.match(prompt, /모바일에서 한눈에 들어갈 때만/);
   assert.match(prompt, /실제로 이용 가능한 HTTP\(S\) 주소를 직접 제공합니다/);
-  assert.match(prompt, /로컬 파일 경로는 Markdown 링크 대신 inline code로 표시합니다/);
+  assert.match(prompt, /로컬 파일 경로는 inline code로 표시/);
 });
 
 test("default style instructions include Traditional Chinese rich Markdown guidance", () => {
@@ -57,8 +52,7 @@ test("default style instructions include Traditional Chinese rich Markdown guida
   assert.match(prompt, /inline code/);
   assert.match(prompt, /fenced code block/);
   assert.match(prompt, /\*\*bold\*\*/);
-  assert.match(prompt, /不要把大量內容壓縮成一個密集段落/);
-  assert.match(prompt, /Telegram 友善的版面/);
+  assert.match(prompt, /手機上能一目了然/);
   assert.match(prompt, /實際可用的 HTTP\(S\) 網址/);
   assert.match(prompt, /本機檔案路徑使用 inline code/);
 });
@@ -70,10 +64,24 @@ test("custom persona prompt is combined with persistent rich Markdown guidance",
   });
   assert.match(prompt, /^사용자 지정 말투\n\nTelegram Rich Markdown 서식 지침:/);
   assert.doesNotMatch(prompt, /응답 스타일 지침:/);
-  assert.match(prompt, /Markdown table/);
+  assert.match(prompt, /Markdown 표/);
 });
 
 test("unsupported prompt language falls back to English", () => {
   assert.equal(defaultPersonaPrompt("missing"), defaultPersonaPrompt("en"));
   assert.equal(defaultRichMarkdownPrompt("missing"), defaultRichMarkdownPrompt("en"));
+});
+
+test("all Telegram prompts prioritize requested formats and verified outcomes", () => {
+  for (const language of ["en", "ko", "ru", "zh-tw"]) {
+    const guidance = defaultRichMarkdownPrompt(language);
+    assert.ok(guidance.length < 700);
+    assert.match(guidance, /JSON/);
+    assert.match(guidance, /HTTP\(S\)/);
+    const prompt = buildStyleInstructionPrompt({ language });
+    assert.match(prompt, /Check feedback against evidence/);
+    assert.match(prompt, /Complete and verify authorized work/);
+    assert.match(prompt, /intended audience/);
+    assert.doesNotMatch(prompt, /60 seconds|Unattended job/);
+  }
 });

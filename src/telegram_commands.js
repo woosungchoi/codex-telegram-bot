@@ -1,3 +1,5 @@
+import { REASONING_EFFORTS } from "./codex/reasoning_efforts.js";
+
 export const REGISTERED_TELEGRAM_COMMANDS = new Set([
   "start",
   "reauth",
@@ -40,7 +42,7 @@ export const REGISTERED_TELEGRAM_COMMANDS = new Set([
   "approval_untrusted",
   "approval_default",
   "reasoning",
-  ...["minimal", "low", "medium", "high", "xhigh", "max", "ultra", "default"].map((value) => `reasoning_${value}`),
+  ...[...REASONING_EFFORTS, "default"].map((value) => `reasoning_${value}`),
   "fast",
   "fast_on",
   "fast_off",

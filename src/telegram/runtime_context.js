@@ -120,10 +120,15 @@ export function createTelegramRuntimeContext({
     return { text: parts.join("\n"), imagePaths };
   }
 
-  function applyPersonaPrompt(text) {
+  function applyPersonaPrompt(text, { chatKey, background = false } = {}) {
+    const options = chatKey && !background ? chats.getEffectiveOptions(chatKey) : undefined;
+    const agentProgress = options?.liveProgressEnabled && options.streamEvents !== false
+      && ["agent", "both"].includes(options.liveProgressSource) && !chats.get(chatKey).outputSchema;
     const personaPrompt = buildStyleInstructionPrompt({
       language: localization.language(),
-      personaPrompt: settings.personaPrompt
+      personaPrompt: settings.personaPrompt,
+      background,
+      agentProgress
     });
     if (!personaPrompt) return text;
     return [

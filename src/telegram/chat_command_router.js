@@ -1,3 +1,4 @@
+import { REASONING_EFFORTS } from "../codex/reasoning_efforts.js";
 import { errorText, createMessageFormatter } from "../i18n.js";
 import { b, code } from "./html.js";
 import { commandReplyKeyboard } from "../ui/keyboard_helpers.js";
@@ -219,7 +220,7 @@ export function registerChatCommands({
     if (await chats.rejectIfActive(ctx, chatKey)) return;
     await models.sendStandaloneReasoningSelection(ctx, chatKey);
   });
-  for (const reasoning of ["minimal", "low", "medium", "high", "xhigh", "max", "ultra", "default"]) {
+  for (const reasoning of [...REASONING_EFFORTS, "default"]) {
     bot.command(`reasoning_${reasoning}`, (ctx) => options.updateValue(
       ctx,
       "modelReasoningEffort",

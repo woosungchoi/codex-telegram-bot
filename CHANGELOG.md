@@ -2,6 +2,20 @@
 
 Released versions are listed below, newest first.
 
+## 1.4.9 - 2026-12-17
+
+### GPT-6.3 Astra and Telegram replies
+
+- Select `gpt-6.3-astra` even when the local model cache is missing. A saved `ultrafast` speed tier resolves to `fast` for Astra 6.3 without rewriting chat preferences.
+- Use `/reasoning_persistent` or `/reasoning persistent` when the selected model advertises this effort. Use `/reasoning_default` to reset. Persistent reasoning can take longer and consume more quota.
+- Shorter Telegram prompts in English, Korean, Russian and Traditional Chinese prioritize explicit output formats. Longer interactive tasks request meaningful progress roughly once a minute when agent updates and streaming are enabled.
+- Scheduled tasks and dispatched forum jobs receive separate instructions to honor quiet conditions and skip conversational updates.
+
+### Upgrades and compatibility
+
+- Existing model and reasoning defaults are preserved. To opt in, set `CODEX_MODEL=gpt-6.3-astra` with an effort supported by your account, then restart the bot when idle.
+- This release includes the standalone updater compatibility fix from #163 and updates the paired Codex CLI and SDK to 0.178.0.
+
 ## 1.4.8 - 2026-11-08
 
 ### Reliability and runtime security

@@ -59,7 +59,10 @@ function createHarness({ queueMode = "safe", workerEnabled = false, runTurnError
       onTurnFinished: record("turn-finished")
     },
     context: {
-      applyPersonaPrompt: (text) => `persona:${text}`,
+      applyPersonaPrompt: (text, { chatKey }) => {
+        calls.push(["prompt", chatKey]);
+        return `persona:${text}`;
+      },
       buildReplyContext: async () => ({ text: "quoted", imagePaths: ["reply.png"] }),
       ensureTurnContext: (turn) => turn.ctx,
       getChatKey: (context) => `chat:${context.chat.id}`,
@@ -156,12 +159,13 @@ test("failed final send records uncertainty and releases the queue", async () =>
 });
 
 test("turn preparation merges reply context, images, routing, and expiry", async () => {
-  const { controller, ctx } = createHarness();
+  const { controller, ctx, calls } = createHarness();
 
   const turn = await controller.prepareCodexTurn(ctx, "current", async () => ["new.png"]);
 
   assert.equal(turn.id, "turn-1");
   assert.equal(turn.chatKey, "chat:42");
+  assert.deepEqual(calls.find(([name]) => name === "prompt"), ["prompt", turn.chatKey]);
   assert.equal(turn.chatId, 42);
   assert.equal(turn.replyToMessageId, 10);
   assert.deepEqual(turn.imagePaths, ["reply.png", "new.png"]);

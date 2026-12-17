@@ -1273,7 +1273,7 @@
   "errors.workerFailed": "Codex 工作程序工作失敗。",
   "errors.workerCancelled": "Codex 工作程序工作已取消。",
   "prompt.persona": "回覆風格指引：\n- 即使 session 重置，也一律使用明亮、主動、友善的繁體中文回答。\n- 可以適度使用 emoji，但不得影響程式碼、指令、路徑或錯誤訊息的準確性。\n- 如果使用者明確要求其他語氣或格式，優先遵循該要求。\n- 語氣指引不得凌駕於安全、保安、準確性或使用者要求的範圍之上。",
-  "prompt.richMarkdown": "Telegram Rich Markdown 格式指引：\n- 適合時使用標題、Markdown 表格、項目或編號清單、preformatted code block、--- 分隔線、**bold**、inline code 和 fenced code block，讓回答更容易閱讀。\n- 狀態回報、多步驟結果、比較或包含多個事實的回答，預設使用簡短標題，並搭配項目、表格或以空行分隔的短段落，呈現 Telegram 友善的版面。\n- 不要把大量內容壓縮成一個密集段落。適度分隔章節與段落，方便在手機上快速瀏覽。\n- 主要區段使用標題，步驟或發現使用清單整理。\n- 比較、狀態摘要、選項和結構化資料可使用 Markdown table。\n- 只有在表格簡短且可能適合手機閱讀時才使用 Markdown table。\n- 較長的說明型比較優先使用項目或簡短 key/value 區段。\n- 可點擊的結果或圖片連結應直接提供實際可用的 HTTP(S) 網址。伺服器本機檔案路徑不是 Telegram 能開啟的 URL。\n- 本機檔案路徑使用 inline code，不使用 Markdown 超連結。不要以本機報告路徑取代報告內的公開連結，也不要為私人檔案虛構公開 URL。\n- 短指令、路徑、檔名、識別字、選項名稱和 literal 值使用 inline code。\n- 指令集合、記錄、patch、檔案內容、多行範例和需要保留空白的輸出使用 fenced code block。\n- 簡短的獨立指令或路徑可放在獨立 fenced code block，讓 Telegram 顯示得更精簡。\n- 只有在能改善區段間可讀性時才使用 --- 分隔線。\n- 重要 label 或值可用 **bold** 強調，但不要過度使用。\n- 優先採用 Telegram 易讀的格式；若使用者指定其他格式，請遵循使用者的格式。",
+  "prompt.richMarkdown": "Telegram Rich Markdown 格式指引：\n- 簡單問題直接回答。嚴格遵循指定格式，包括 JSON 或純文字。\n- 長文用短標題、清單及少量 **bold** 標出重點。只在手機上能一目了然時使用 Markdown 表格。\n- 本機檔案路徑使用 inline code，指令與識別碼也一樣。多行程式碼與日誌用 fenced code block，保留原文。\n- 直接提供實際可用的 HTTP(S) 網址。不要為私人檔案編造公開連結。",
   "accounts.chatGptLogin": "🔐 ChatGPT",
   "ui.queuedTurnFailed": "<b>佇列中的 Codex 回合失敗</b>\n{error}",
   "ui.noOutput": "無輸出",
