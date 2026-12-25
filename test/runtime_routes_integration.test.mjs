@@ -1,12 +1,99 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { runtimeRoutesFixture } from "./helpers/runtime_routes_fixture.mjs";
+import { prepareBlogDraft, registerBlogDraftCommand } from "../src/telegram/blog_draft_command.js";
 
 async function press(f, data) {
   assert.ok(f.buttons().some((b) => b.callback_data === data), `Missing visible action ${data}`);
   await f.click(data);
   assert.doesNotMatch(f.messages.at(-1)?.html || "", /Telegram bot error/);
 }
+
+test("the entertainment command routes authorized requests to the Codex skill", async (t) => {
+  const f = await runtimeRoutesFixture(t, { naverBlogId: "test-blog" });
+  f.r.config.operatorUserIds = new Set(["1"]);
+
+  await f.send("/entertainment");
+  await f.send("/entertainment 임시저장 3건");
+  await f.send("/entertainment preview");
+  await f.send("/entertainment status");
+  await f.send("/entertainment 31");
+  await f.send("/entertainment", { userId: 2, chatId: 2 });
+
+  assert.equal(f.forwarded.length, 4);
+  for (const prompt of f.forwarded) {
+    assert.ok(prompt.startsWith("$entertainment-trend-research "));
+  }
+  assert.match(f.forwarded[0], /10건.*임시저장/);
+  assert.match(f.forwarded[1], /3건.*임시저장/);
+  assert.match(f.forwarded[2], /1건.*미리보기/);
+  assert.match(f.forwarded[3], /임시저장 목록을 조회/);
+  for (const prompt of f.forwarded.slice(0, 3)) {
+    assert.match(prompt, /네이버 데이터랩 검색어 트렌드/);
+    assert.match(prompt, /관련 검색어/);
+    assert.match(prompt, /크리에이터 어드바이저 트렌드 탭/);
+  }
+  assert.doesNotMatch(f.forwarded[3], /네이버 데이터랩/);
+  assert.ok(f.apiCalls.some(({ payload }) => payload.text?.includes("저장 개수를 읽지 못해")));
+  assert.ok(f.apiCalls.some(({ payload }) => payload.text?.includes("운영자의 개인 대화")));
+});
+
+test("food and fashion commands separate drafting, previews, and read-only status", async (t) => {
+  const f = await runtimeRoutesFixture(t, { naverBlogId: "test-blog" });
+  f.r.config.operatorUserIds = new Set(["1"]);
+
+  await f.send("/food");
+  await f.send("/fashion 임시저장 2건");
+  await f.send("/food preview");
+  await f.send("/fashion status");
+  await f.send("/food 31");
+  await f.send("/fashion 1", { userId: 2, chatId: 2 });
+
+  assert.equal(f.forwarded.length, 4);
+  assert.match(f.forwarded[0], /국내 맛집·외식 글 1건.*임시저장.*저장 응답과 원격 목록/);
+  assert.match(f.forwarded[1], /패션·스타일 글 2건.*임시저장.*중복/);
+  assert.match(f.forwarded[2], /미리보기.*입력하거나 저장하지 마세요/);
+  assert.match(f.forwarded[3], /패션·스타일 글의 제목과 건수.*조회만/);
+  assert.ok(f.apiCalls.some(({ payload }) => payload.text?.includes("/food preview")));
+  assert.ok(f.apiCalls.some(({ payload }) => payload.text?.includes("운영자의 개인 대화")));
+});
+
+test("the Naver commands do not activate without a configured blog", async (t) => {
+  const f = await runtimeRoutesFixture(t);
+  await f.send("/entertainment");
+  await f.send("임시저장해");
+  assert.deepEqual(f.forwarded, ["임시저장해"]);
+});
+
+test("blogdraft forwards finished manuscripts to a local worker and keeps preview read-only", async () => {
+  let route;
+  const bot = { use(handler) { route = handler; } };
+  const calls = [];
+  const replies = [];
+  registerBlogDraftCommand(bot, { allowedUserIds: new Set(["1"]) }, async () => {
+    assert.fail("text-only draft should not fetch attachments");
+  }, async (job) => {
+    calls.push(job);
+    return { status: "saved", id: "12345" };
+  });
+  const makeCtx = (text, id = 1, reply = {}) => ({
+    message: { text, reply_to_message: reply }, from: { id }, chat: { id, type: "private" },
+    reply(value) { replies.push(value); }
+  });
+  const source = "# 준비한 제목\n\n문서의 첫 문단입니다.\n\n[원문](https://example.com/news)";
+  await route(makeCtx("/blogdraft preview", 1, { text: source }), () => assert.fail());
+  assert.equal(calls.length, 0);
+  await route(makeCtx("/blogdraft\n" + source, 2), () => assert.fail());
+  assert.equal(calls.length, 0);
+  await route(makeCtx("/blogdraft\n" + source), () => assert.fail());
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].title, "준비한 제목");
+  assert.match(calls[0].markup, /href="https:\/\/example\.com\/news"/);
+  assert.match(replies.at(-1), /12345/);
+  assert.equal(prepareBlogDraft(source + "\n\n![착장 사진](photo)", true).caption, "착장 사진");
+  assert.throws(() => prepareBlogDraft(source + "\n\n![외부 사진](https://example.com/a.jpg)", false));
+});
+
 function previous(f, expected) {
   const buttons = f.buttons().filter((b) => b.text.startsWith("⬅️ "));
   assert.equal(buttons.length, 1);

@@ -22,6 +22,8 @@ import {
 
 import { registerAccountCommands } from "../accounts/controller.js";
 import { registerWorkspaceFlowBoundary, registerWorkspaceMenus } from "../workspace/controller.js";
+import { registerBlogCommands } from "../telegram/entertainment_command.js";
+import { isBlogOperator, registerBlogDraftCommand } from "../telegram/blog_draft_command.js";
 import { registerForumContext } from "../forum/store.js";
 
 export function registerRuntimeRoutes(r, { accounts, workspace } = {}) {
@@ -36,6 +38,10 @@ export function registerRuntimeRoutes(r, { accounts, workspace } = {}) {
     }
   });
 
+  if (r.config.naverBlogId) {
+    registerBlogCommands(r.bot, r.config, r.handleCodexMessage);
+    registerBlogDraftCommand(r.bot, r.config, r.downloadTelegramFile);
+  }
   registerForumContext(r);
   if (r.config.codexInteractiveQuestions) r.bot.use(r.questions.handle);
   if (r.nativeControls) r.bot.use(r.nativeControls.handle);
@@ -268,6 +274,7 @@ export function registerRuntimeRoutes(r, { accounts, workspace } = {}) {
       getChatKey: r.getChatKey,
       getFreshLastPdf: r.getFreshLastPdfUpload,
       handleCodexMessage: r.handleCodexMessage,
+      canSaveBlogDraft: (ctx) => Boolean(r.config.naverBlogId && isBlogOperator(ctx, r.config)),
       rememberLastPdfUpload: r.rememberLastPdfUpload
     },
     pdf: {

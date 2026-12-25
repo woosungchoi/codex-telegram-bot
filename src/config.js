@@ -33,9 +33,14 @@ export {
 export function readConfig(env = process.env, options = {}) {
   const paths = resolveConfigPaths(env, options);
   const telegramAccess = readTelegramAccessConfig(env);
+  const naverBlogId = env.NAVER_BLOG_ID?.trim() || "";
+  if (naverBlogId && !/^[a-zA-Z0-9_-]+$/.test(naverBlogId)) {
+    throw new Error("NAVER_BLOG_ID must be a Naver blog ID.");
+  }
 
   return {
     ...telegramAccess,
+    naverBlogId,
     ...readCodexConfig(env, paths),
     ...readTelegramPreferencesConfig(env),
     ...readRuntimeConfig(env, paths),

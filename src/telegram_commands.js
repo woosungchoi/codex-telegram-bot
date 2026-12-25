@@ -2,6 +2,10 @@ import { REASONING_EFFORTS } from "./codex/reasoning_efforts.js";
 
 export const REGISTERED_TELEGRAM_COMMANDS = new Set([
   "start",
+  "entertainment",
+  "food",
+  "fashion",
+  "blogdraft",
   "reauth",
   "accounts",
   "usage",
