@@ -1390,5 +1390,17 @@
   "ui.sideTurnCapacity": "동시 보조 답변 한도에 도달했습니다. 진행 중인 답변이 끝난 뒤 다시 요청해 주세요.",
   "photoRejection.too_large": "이미지 크기 제한 초과",
   "cleanupDatabasePreview": "DB 정리: 연결된 기록 {rows}개 · 보호/검증 보류 {blocked}개 · 재시도 대기 {pending}개",
-  "cleanupDatabaseResult": "DB 정리: 세션 {completed}개에서 기록 {rows}개 삭제 · 보류 {deferred}개. DB 파일 감소량: {bytes}바이트."
+  "cleanupDatabaseResult": "DB 정리: 세션 {completed}개에서 기록 {rows}개 삭제 · 보류 {deferred}개. DB 파일 감소량: {bytes}바이트.",
+  "ui.blogAlbumReady": "사진 묶음 전송이 끝나면 묶음에 /blogdraft와 원고로 답장해 주세요.",
+  "ui.blogOperatorOnly": "이 명령은 운영자의 개인 대화에서 사용할 수 있어요.",
+  "ui.blogSaveRunning": "이미 임시저장 작업이 진행 중이에요.",
+  "ui.blogDraftPreview": "입력 확인 · {title}\n사진 {count}장 · 네이버에는 저장하지 않았어요.",
+  "ui.blogSaveUnknown": "저장 결과를 확인하지 못했어요. 다시 보내기 전에 네이버 임시저장 목록을 확인해 주세요.",
+  "ui.blogDraftSaved": "임시저장 확인 ✅\n「{title}」\n네이버 임시저장 번호 {id} · 사진 {count}장",
+  "ui.blogDraftUnverified": "네이버 임시저장 완료를 확인하지 못했어요.",
+  "ui.blogInvalidCount": "명령에 지정된 저장 개수를 읽지 못해 작업을 시작하지 않았습니다.",
+  "ui.blogHelpSave": "1건 임시저장 · /{command} 1",
+  "ui.blogHelpPreview": "미리보기 · /{command} preview",
+  "ui.blogHelpStatus": "현재 임시저장 목록 · /{command} status",
+  "ui.blogReadFailed": "원고나 사진을 읽지 못했어요."
 }

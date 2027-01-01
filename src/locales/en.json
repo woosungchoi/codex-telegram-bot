@@ -1390,5 +1390,17 @@
   "ui.sideTurnCapacity": "Side reply capacity reached. Please wait for an active reply to finish.",
   "photoRejection.too_large": "image exceeds the size limit",
   "cleanupDatabasePreview": "Database cleanup: {rows} linked rows; {blocked} blocked sessions; {pending} pending retries.",
-  "cleanupDatabaseResult": "Database cleanup: {rows} rows removed across {completed} sessions; {deferred} deferred operations. Database file reduction: {bytes} bytes."
+  "cleanupDatabaseResult": "Database cleanup: {rows} rows removed across {completed} sessions; {deferred} deferred operations. Database file reduction: {bytes} bytes.",
+  "ui.blogAlbumReady": "When all photos arrive, reply to the album with /blogdraft and your manuscript.",
+  "ui.blogOperatorOnly": "This command is available in the operator’s private chat.",
+  "ui.blogSaveRunning": "A draft save is already running.",
+  "ui.blogDraftPreview": "Input checked · {title}\nPhotos: {count} · No draft was saved to Naver.",
+  "ui.blogSaveUnknown": "Could not confirm the save. Check the Naver draft list before sending it again.",
+  "ui.blogDraftSaved": "Draft verified ✅\n{title}\nNaver draft ID {id} · Photos: {count}",
+  "ui.blogDraftUnverified": "Could not verify the Naver draft save.",
+  "ui.blogInvalidCount": "The requested draft count was invalid.",
+  "ui.blogHelpSave": "Save one draft · /{command} 1",
+  "ui.blogHelpPreview": "Preview · /{command} preview",
+  "ui.blogHelpStatus": "List current drafts · /{command} status",
+  "ui.blogReadFailed": "Could not read the manuscript or photos."
 }

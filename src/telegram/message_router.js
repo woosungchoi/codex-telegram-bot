@@ -1,6 +1,7 @@
 import { errorText, createMessageFormatter, textFor } from "../i18n.js";
 import path from "node:path";
 import { b, code } from "./html.js";
+import { isBlogSaveRequest, naverDraftWorker } from "./blog_draft_command.js";
 import { normalizeGeneralTopicUpdate } from "./context.js";
 import { isForumTopicServiceMessage, isTelegramServiceMessage } from "./service_messages.js";
 
@@ -115,6 +116,12 @@ export function registerTelegramMessageRoutes({
   bot.on("text", async (ctx) => {
     const text = ctx.message.text.trim();
     if (!text || commands.isRegistered(ctx.message)) return;
+    if (input.canSaveBlogDraft?.(ctx) && isBlogSaveRequest(text)) {
+      await input.handleCodexMessage(ctx,
+        `${text} 현재 네이버 원고·사진을 재사용해 공통 저장기 (${naverDraftWorker})를 한 번 실행하세요. 제출 기록이 있으면 재조회하고 번호만 확인하세요.`,
+        async () => []);
+      return;
+    }
     const recentPdf = pdf.shouldUseRecent(text)
       ? input.getFreshLastPdf(input.getChatKey(ctx))
       : null;

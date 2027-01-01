@@ -78,6 +78,7 @@ test("text route ignores registered commands and forwards ordinary text", async 
       getChatKey: () => "chat",
       getFreshLastPdf: () => null,
       handleCodexMessage: async (_ctx, text) => calls.push(text),
+      canSaveBlogDraft: (ctx) => ctx.chat?.type === "private",
       rememberLastPdfUpload: async () => {}
     },
     pdf: {
@@ -92,6 +93,10 @@ test("text route ignores registered commands and forwards ordinary text", async 
   await handlers.get("text")({ message: { text: "/status" } });
   await handlers.get("text")({ message: { text: " hello " } });
   assert.deepEqual(calls, ["hello"]);
+  await handlers.get("text")({ chat: { type: "private" }, message: { text: "임시저장해 주세요" } });
+  assert.match(calls[1], /원고·사진을 재사용해 공통 저장기.*한 번 실행/);
+  await handlers.get("text")({ message: { text: "임시저장해도 될까요?" } });
+  assert.equal(calls[2], "임시저장해도 될까요?");
 });
 
 test("unhandled forum service events do not produce unsupported-input replies", async () => {

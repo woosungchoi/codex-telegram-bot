@@ -2,6 +2,10 @@
 
 Released versions are listed below, newest first.
 
+## Unreleased
+
+- Add an opt-in Naver Blog draft workflow with photo requirements and partial draft updates.
+
 ## 1.4.10 - 2026-12-17
 
 ### Standalone Codex updates

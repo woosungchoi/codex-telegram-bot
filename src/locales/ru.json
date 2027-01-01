@@ -1390,5 +1390,17 @@
   "ui.sideTurnCapacity": "Достигнут лимит параллельных ответов. Дождитесь завершения ответа.",
   "photoRejection.too_large": "изображение превышает лимит размера",
   "cleanupDatabasePreview": "Очистка БД: связанных строк — {rows}; заблокировано сессий — {blocked}; ожидают повтора — {pending}.",
-  "cleanupDatabaseResult": "Очистка БД: удалено {rows} строк в {completed} сессиях; отложено операций: {deferred}. Уменьшение файлов БД: {bytes} байт."
+  "cleanupDatabaseResult": "Очистка БД: удалено {rows} строк в {completed} сессиях; отложено операций: {deferred}. Уменьшение файлов БД: {bytes} байт.",
+  "ui.blogAlbumReady": "После загрузки всех фото ответьте на альбом командой /blogdraft и текстом.",
+  "ui.blogOperatorOnly": "Эта команда доступна в личном чате оператора.",
+  "ui.blogSaveRunning": "Сохранение черновика уже выполняется.",
+  "ui.blogDraftPreview": "Данные проверены · {title}\nФото: {count} · Черновик в Naver не сохранён.",
+  "ui.blogSaveUnknown": "Не удалось подтвердить сохранение. Перед повтором проверьте список черновиков в Naver.",
+  "ui.blogDraftSaved": "Черновик проверен ✅\n{title}\nНомер черновика Naver: {id} · Фото: {count}",
+  "ui.blogDraftUnverified": "Не удалось подтвердить сохранение черновика в Naver.",
+  "ui.blogInvalidCount": "Указано неверное количество черновиков.",
+  "ui.blogHelpSave": "Сохранить один черновик · /{command} 1",
+  "ui.blogHelpPreview": "Предпросмотр · /{command} preview",
+  "ui.blogHelpStatus": "Список черновиков · /{command} status",
+  "ui.blogReadFailed": "Не удалось прочитать текст или фото."
 }

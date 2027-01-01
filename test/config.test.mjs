@@ -32,8 +32,17 @@ test("steering is enabled by default but honors explicit opt-out", () => {
   assert.equal(readTestConfig({ CODEX_STEERING: "false" }).codexSteering, false);
 });
 
+test("readConfig accepts an explicit Naver blog ID and rejects URLs", () => {
+  assert.equal(readTestConfig({ NAVER_BLOG_ID: " sample_blog-1 " }).naverBlogId, "sample_blog-1");
+  assert.throws(
+    () => readTestConfig({ NAVER_BLOG_ID: "https://blog.naver.com/sample" }),
+    /NAVER_BLOG_ID must be a Naver blog ID/
+  );
+});
+
 test("readConfig preserves the complete flat default contract", () => {
   assert.deepEqual(normalizeConfig(readTestConfig()), {
+    naverBlogId: "",
     operationalStatusFile: "",
     telegramBotToken: "123456789:telegram-token",
     allowedUserIds: ["42"],

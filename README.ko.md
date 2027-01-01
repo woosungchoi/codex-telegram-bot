@@ -529,3 +529,5 @@ journalctl --user -u codex-telegram-bot.service -f
 MIT 라이선스입니다. 자세한 내용은 [LICENSE](LICENSE)를 확인하세요.
 
 선택형 읽기 전용 서버 지표: [운영 현황 (`/ops`)](docs/operational-status.md).
+
+[네이버 블로그 임시저장 연동](docs/naver-blog-drafts.md)

@@ -14,6 +14,7 @@ export async function runtimeRoutesFixture(t, options = {}) {
     ...options,
     register(r, workspace) {
       r.config.operatorUserIds = new Set(["1"]);
+      r.config.naverBlogId = options.naverBlogId ?? "";
       const text = (key) => textFor(r.state.ui.language, key);
       const localization = { text, language: () => r.state.ui.language, timeZone: () => "Asia/Seoul", locale: () => "ko-KR" };
       const v = createRuntimeKeyboardViews({ text, hasActiveTurn: (key) => r.activeTurns.has(key), sideTurnCount: r.getSideTurnCount,
